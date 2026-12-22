@@ -1,0 +1,1 @@
+export function BrailleCell({dots}:{dots:number[]}) { return <div className="braille-cell" aria-label={`Braille dots ${dots.join(', ')||'blank'}`}>{[1,4,2,5,3,6].map(n=><span key={n} className={`braille-dot ${dots.includes(n)?'raised':''}`} />)}</div>; }
