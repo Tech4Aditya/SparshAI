@@ -10,12 +10,14 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from .chemistry import atom_detail, resolve_structure, tactile_sequence
+
 try:
     import serial  # type: ignore
 except Exception:  # pyserial is optional until a board is connected
     serial = None
 
-APP_VERSION = "0.4.0"
+APP_VERSION = "0.6.0"
 SERIAL_PORT = os.getenv("SPARSH_SERIAL_PORT", "")
 SERIAL_BAUD = int(os.getenv("SPARSH_SERIAL_BAUD", "115200"))
 
@@ -45,6 +47,13 @@ DEMO_BRAILLE = {
     "w": [2, 4, 5, 6], "x": [1, 3, 4, 6], "y": [1, 3, 4, 5, 6],
     "z": [1, 3, 5, 6], " ": [],
 }
+
+class ChemistryStructureRequest(BaseModel):
+    molecule_id: Optional[str] = None
+    smiles: Optional[str] = None
+
+class ChemistryAtomRequest(BaseModel):
+    atom_index: int = Field(ge=1, le=6)
 
 class TranslateRequest(BaseModel):
     text: str = Field(min_length=1, max_length=500)
@@ -126,6 +135,30 @@ def validate_diagram(diagram: DiagramIR):
     if invalid:
         raise HTTPException(422, {"message": "Every edge must reference existing nodes.", "invalid_edges": invalid})
     return {"valid": True, "title": diagram.title, "node_count": len(diagram.nodes), "edge_count": len(diagram.edges), "nodes": [n.model_dump() for n in diagram.nodes], "edges": [e.model_dump() for e in diagram.edges], "notice": "Validated structure only; this endpoint does not infer diagrams from images."}
+
+
+@app.get("/v1/chemistry/benzene")
+def chemistry_benzene():
+    """Return the verified benzene atom/bond graph used by Explore Lab."""
+    structure = resolve_structure(molecule_id="benzene")
+    return {**structure, "tactile_sequence": tactile_sequence(structure)}
+
+@app.post("/v1/chemistry/structure")
+def chemistry_structure(req: ChemistryStructureRequest):
+    """Resolve the pilot's supported chemical structure into a deterministic graph."""
+    try:
+        structure = resolve_structure(smiles=req.smiles, molecule_id=req.molecule_id)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return {**structure, "tactile_sequence": tactile_sequence(structure)}
+
+@app.post("/v1/chemistry/atom")
+def chemistry_atom(req: ChemistryAtomRequest):
+    structure = resolve_structure(molecule_id="benzene")
+    try:
+        return atom_detail(structure, req.atom_index)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 @app.get("/v1/device/status")
 def device_status():

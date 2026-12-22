@@ -1,6 +1,7 @@
 services:
   api:
-    build: ./backend
+    build:
+      context: ./backend
     container_name: sparshai-api
     ports:
       - "8000:8000"

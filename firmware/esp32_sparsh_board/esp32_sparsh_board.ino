@@ -10,7 +10,9 @@
 #include <ESP32Servo.h>
 
 static const uint8_t DOT_COUNT = 6;
-static const uint8_t SERVO_PINS[DOT_COUNT] = {13, 12, 14, 27, 26, 25};
+// Avoid GPIO12 (MTDI strapping pin) on classic ESP32 boards. Confirm these
+// pins against your exact ESP32 module before wiring.
+static const uint8_t SERVO_PINS[DOT_COUNT] = {13, 14, 25, 26, 27, 32};
 static const int DOT_DOWN_ANGLE = 15;
 static const int DOT_UP_ANGLE = 75;
 static const uint16_t SERVO_SETTLE_MS = 220;
@@ -65,10 +67,12 @@ void handleCommand(const String& line) {
     respond(true, action, "Cell lowered to safe default");
   } else if (strcmp(action, "NEXT") == 0) {
     currentCell = min((int)currentCell + 1, 19);
-    respond(true, "NEXT", "Advanced cell index");
+    clearCell();
+    respond(true, "NEXT", "Advanced cell index; cell cleared for next symbol");
   } else if (strcmp(action, "PREV") == 0) {
     currentCell = currentCell == 0 ? 0 : currentCell - 1;
-    respond(true, "PREV", "Moved to previous cell index");
+    clearCell();
+    respond(true, "PREV", "Moved to previous cell index; cell cleared");
   } else {
     respond(false, "UNKNOWN", "Unsupported action");
   }
@@ -80,6 +84,10 @@ void setup() {
   for (uint8_t i = 0; i < DOT_COUNT; i++) {
     dots[i].setPeriodHertz(50);
     dots[i].attach(SERVO_PINS[i], 500, 2400);
+    if (!dots[i].attached()) {
+      respond(false, "BOOT", "Servo attach failed; check pin map and power");
+      while (true) delay(1000);
+    }
   }
   clearCell();
   respond(true, "BOOT", "SparshAI six-dot cell ready");

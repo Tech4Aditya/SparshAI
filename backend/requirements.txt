@@ -1,5 +1,7 @@
-fastapi==0.115.6
-uvicorn[standard]==0.34.0
-pydantic==2.10.4
-pyserial==3.5
-python-multipart==0.0.20
+# Keep FastAPI/Pydantic current: older pinned pydantic-core releases may not
+# provide wheels for newer Python versions / less common Windows architectures.
+fastapi>=0.115.12,<1.0
+uvicorn[standard]>=0.34.0,<1.0
+pydantic>=2.11.7,<3.0
+pyserial>=3.5,<4.0
+python-multipart>=0.0.20,<1.0

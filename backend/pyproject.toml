@@ -1,0 +1,9 @@
+[project]
+name = "sparshai-api"
+version = "0.6.0"
+description = "FastAPI service and tactile-board gateway for SparshAI"
+requires-python = ">=3.11,<3.15"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
