@@ -1,6 +1,10 @@
-node_modules
-.next
-out
-.env*
+node_modules/
+.next/
+out/
+.env
+.env.local
+backend/.env
+backend/.venv/
+backend/**/__pycache__/
+*.py[cod]
 .DS_Store
-npm-debug.log*

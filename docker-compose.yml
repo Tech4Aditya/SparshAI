@@ -1,0 +1,11 @@
+services:
+  api:
+    build: ./backend
+    container_name: sparshai-api
+    ports:
+      - "8000:8000"
+    environment:
+      SPARSH_SERIAL_PORT: ${SPARSH_SERIAL_PORT:-}
+      SPARSH_SERIAL_BAUD: ${SPARSH_SERIAL_BAUD:-115200}
+      SPARSH_CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+    restart: unless-stopped
