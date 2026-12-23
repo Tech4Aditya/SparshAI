@@ -6,11 +6,13 @@ import threading
 import time
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, File, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
+from starlette.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .chemistry import atom_detail, resolve_structure, tactile_sequence
+from .ai_chemistry import analyze_image, MAX_IMAGE_BYTES
 
 try:
     import serial  # type: ignore
@@ -108,14 +110,19 @@ def send_to_board(payload: dict) -> dict:
         ack = json.loads(line)
     except json.JSONDecodeError as exc:
         raise RuntimeError(f"Invalid board acknowledgement: {line[:120]}") from exc
+    if not isinstance(ack, dict):
+        raise RuntimeError("Invalid board acknowledgement: expected a JSON object")
     last_ack = ack
     last_command_at = time.time()
+    if ack.get("ok") is not True:
+        raise RuntimeError(ack.get("message") or "The ESP32 rejected the command")
     return {"delivered": True, "mode": "serial", "ack": ack}
 
 @app.get("/health")
 def health():
-    connected = bool(SERIAL_PORT and serial is not None)
-    return {"ok": True, "service": "sparshai-api", "version": APP_VERSION, "device_configured": connected, "device_mode": "serial-configured" if connected else "simulation"}
+    configured = bool(SERIAL_PORT and serial is not None)
+    acknowledged = bool(last_ack and last_ack.get("ok"))
+    return {"ok": True, "service": "sparshai-api", "version": APP_VERSION, "device_configured": configured, "device_acknowledged": acknowledged, "device_mode": "serial" if configured else "simulation"}
 
 @app.post("/v1/braille/translate")
 def translate(req: TranslateRequest):
@@ -159,6 +166,23 @@ def chemistry_atom(req: ChemistryAtomRequest):
         return atom_detail(structure, req.atom_index)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/v1/chemistry/analyze-image")
+async def chemistry_analyze_image(file: UploadFile = File(...)):
+    """Use OpenAI vision to inspect an image, then validate benzene with RDKit."""
+    content = await file.read(MAX_IMAGE_BYTES + 1)
+    if len(content) > MAX_IMAGE_BYTES:
+        raise HTTPException(413, "Image exceeds the 8 MB upload limit.")
+    try:
+        return await run_in_threadpool(analyze_image, content, file.content_type or "")
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    except Exception as exc:
+        # Avoid returning provider internals or secrets to the browser.
+        raise HTTPException(502, "AI image analysis failed. Check the API key, model access and backend logs.") from exc
 
 @app.get("/v1/device/status")
 def device_status():

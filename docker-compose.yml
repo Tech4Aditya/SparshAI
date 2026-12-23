@@ -9,4 +9,6 @@ services:
       SPARSH_SERIAL_PORT: ${SPARSH_SERIAL_PORT:-}
       SPARSH_SERIAL_BAUD: ${SPARSH_SERIAL_BAUD:-115200}
       SPARSH_CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
     restart: unless-stopped

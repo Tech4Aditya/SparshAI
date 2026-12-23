@@ -39,3 +39,25 @@ def test_device_simulation_command():
     assert response.status_code == 200
     assert response.json()["mode"] == "simulation"
     assert response.json()["delivered"] is False
+
+
+def test_board_rejection_is_not_reported_as_success(monkeypatch):
+    import app.main as main
+
+    class FakeSerial:
+        def write(self, payload):
+            self.payload = payload
+
+        def flush(self):
+            pass
+
+        def readline(self):
+            return b'{"ok":false,"message":"Servo fault"}\n'
+
+    monkeypatch.setattr(main, "get_serial", lambda: FakeSerial())
+    try:
+        main.send_to_board({"action": "SET_CELL", "dots": [1], "cell_index": 0})
+    except RuntimeError as exc:
+        assert "Servo fault" in str(exc)
+    else:
+        raise AssertionError("A negative ESP32 acknowledgement must not be reported as delivered")

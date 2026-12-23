@@ -37,3 +37,52 @@ def test_atom_lookup_returns_two_neighbours():
 def test_atom_lookup_rejects_out_of_range_index():
     response = client.post('/v1/chemistry/atom', json={'atom_index': 7})
     assert response.status_code == 422
+
+
+def test_ai_image_endpoint_requires_image_file():
+    response = client.post('/v1/chemistry/analyze-image', files={'file': ('notes.txt', b'not an image', 'text/plain')})
+    assert response.status_code == 422
+    assert 'JPG' in response.json()['detail']
+
+
+def test_rdkit_accepts_benzene_and_rejects_ethanol():
+    from app.ai_chemistry import _validate_with_rdkit
+    assert _validate_with_rdkit('c1ccccc1', 'C6H6')['atom_count'] == 6
+    try:
+        _validate_with_rdkit('CCO', 'C2H6O')
+    except ValueError as exc:
+        assert 'does not validate' in str(exc)
+    else:
+        raise AssertionError('Non-benzene structure should be rejected')
+
+
+def test_image_validation_checks_real_image_bytes():
+    from io import BytesIO
+    from PIL import Image
+    from app.ai_chemistry import _validate_image_bytes
+
+    buffer = BytesIO()
+    Image.new("RGB", (200, 200), "white").save(buffer, format="PNG")
+    _validate_image_bytes(buffer.getvalue(), "image/png")
+
+    try:
+        _validate_image_bytes(b"not really a png", "image/png")
+    except ValueError as exc:
+        assert "valid" in str(exc)
+    else:
+        raise AssertionError("Invalid image bytes must be rejected")
+
+
+def test_image_validation_rejects_tiny_images():
+    from io import BytesIO
+    from PIL import Image
+    from app.ai_chemistry import _validate_image_bytes
+
+    buffer = BytesIO()
+    Image.new("RGB", (40, 40), "white").save(buffer, format="PNG")
+    try:
+        _validate_image_bytes(buffer.getvalue(), "image/png")
+    except ValueError as exc:
+        assert "too small" in str(exc)
+    else:
+        raise AssertionError("Tiny images must be rejected")
