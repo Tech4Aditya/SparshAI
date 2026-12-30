@@ -184,6 +184,35 @@ async def chemistry_analyze_image(file: UploadFile = File(...)):
         # Avoid returning provider internals or secrets to the browser.
         raise HTTPException(502, "AI image analysis failed. Check the API key, model access and backend logs.") from exc
 
+
+class ChatHistoryMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    history: list[ChatHistoryMessage] = Field(default_factory=list, max_length=12)
+
+@app.post("/v1/chat")
+async def chat(request: ChatRequest):
+    """Website AI tutor. API key remains on the backend."""
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(503, "AI chat is not configured. Set OPENAI_API_KEY in the backend environment.")
+    try:
+        from openai import OpenAI
+        client = OpenAI(api_key=api_key)
+        messages = [{"role": "system", "content": "You are SparshAI, a patient science tutor. Explain concepts clearly in accessible language, use short paragraphs and structured steps where useful. Do not claim that text has been physically rendered. When describing diagrams, explain their components and relationships in words. Be honest about uncertainty."}]
+        messages.extend([item.model_dump() for item in request.history[-8:]])
+        messages.append({"role": "user", "content": request.message})
+        result = await run_in_threadpool(lambda: client.chat.completions.create(model=os.getenv("OPENAI_MODEL", "gpt-4.1-mini"), messages=messages, temperature=0.4, max_tokens=700))
+        reply = (result.choices[0].message.content or "I couldn't generate a response. Please try again.").strip()
+        return {"ok": True, "reply": reply}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(502, "AI chat request failed. Check backend logs and model access.") from exc
+
 @app.get("/v1/device/status")
 def device_status():
     configured = bool(SERIAL_PORT)
