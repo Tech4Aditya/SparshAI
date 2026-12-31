@@ -123,7 +123,6 @@ Upload a textbook image for the benzene-only image-recognition flow.
 
 ![SparshAI chemistry image input](assets/Screenshot%202026-12-31%20211238.png)
 
-> **Adding these screenshots:** Create an `assets/` directory in the repository root and place the seven image files there using the exact filenames shown above. Keep the `.png` extension. GitHub will render the images automatically when the paths match.
 
 ## Technology stack
 
