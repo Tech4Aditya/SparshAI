@@ -82,6 +82,49 @@ The AI does not generate arbitrary hardware instructions. The image-analysis res
 
 ---
 
+
+## Screenshots
+
+The following screenshots show the current SparshAI web interface and its main prototype workflows.
+
+### Explore lab — benzene learning workspace
+
+![SparshAI benzene learning workspace](assets/Screenshot%202026-12-31%20210847.png)
+
+### AI Chat
+
+The website includes an AI chat workspace. Responses are designed to be passed to the virtual tactile-board preview.
+
+![SparshAI AI Chat interface](assets/Screenshot%202026-12-31%20210936.png)
+
+### Virtual Braille simulation
+
+Preview the six-dot Braille cells generated from text before using the physical hardware workflow. The current translator remains a limited English demo mapping.
+
+![SparshAI virtual Braille board](assets/Screenshot%202026-12-31%20210957.png)
+
+### Learning progress
+
+![SparshAI learning progress](assets/Screenshot%202026-12-31%20211015.png)
+
+### Device workspace
+
+The device page displays the board preview and connection state. A simulated state is not evidence of physical hardware actuation.
+
+![SparshAI device overview](assets/Screenshot%202026-12-31%20211030.png)
+
+### Accessibility and appearance settings
+
+![SparshAI settings panel](assets/Screenshot%202026-12-31%20211041.png)
+
+### Chemistry image input
+
+Upload a textbook image for the benzene-only image-recognition flow.
+
+![SparshAI chemistry image input](assets/Screenshot%202026-12-31%20211238.png)
+
+> **Adding these screenshots:** Create an `assets/` directory in the repository root and place the seven image files there using the exact filenames shown above. Keep the `.png` extension. GitHub will render the images automatically when the paths match.
+
 ## Technology stack
 
 | Layer | Technologies |
